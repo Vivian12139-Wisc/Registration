@@ -188,6 +188,33 @@
   }
   .file-arrow { font-size: 12px; color: var(--sub); }
 
+  /* ── TXT 内联预览 ── */
+  .txt-item { border-bottom: 0.5px solid var(--border); }
+  .txt-item:last-child { border-bottom: none; }
+  .txt-item > summary { list-style: none; cursor: pointer; border-bottom: none; }
+  .txt-item > summary::-webkit-details-marker { display: none; }
+  .txt-item .file-arrow { transition: transform .2s; display: inline-block; }
+  .txt-item[open] .file-arrow { transform: rotate(90deg); }
+  .txt-body {
+    background: var(--card2);
+    border-top: 0.5px solid var(--border);
+    padding: 1rem 1.2rem 1.1rem;
+  }
+  .txt-tools { font-size: 12px; margin-bottom: .6rem; display: flex; gap: 12px; align-items: center; }
+  .txt-tools a { color: var(--accent); text-decoration: none; }
+  .txt-tools a:hover { text-decoration: underline; }
+  .txt-tools .meta { color: var(--sub); font-family: var(--mono); margin-left: auto; }
+  .txt-body pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    max-height: 420px;
+    overflow: auto;
+  }
+
   /* ── 空状态 ── */
   .empty-state {
     text-align: center;

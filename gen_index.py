@@ -1,4 +1,5 @@
 import os
+import html as htmllib
 
 HTML_TEMPLATE = """\
 <!DOCTYPE html>
@@ -191,6 +192,33 @@ HTML_TEMPLATE = """\
   }}
   .file-arrow {{ font-size: 12px; color: var(--sub); }}
 
+  /* ── TXT 内联预览 ── */
+  .txt-item {{ border-bottom: 0.5px solid var(--border); }}
+  .txt-item:last-child {{ border-bottom: none; }}
+  .txt-item > summary {{ list-style: none; cursor: pointer; border-bottom: none; }}
+  .txt-item > summary::-webkit-details-marker {{ display: none; }}
+  .txt-item .file-arrow {{ transition: transform .2s; display: inline-block; }}
+  .txt-item[open] .file-arrow {{ transform: rotate(90deg); }}
+  .txt-body {{
+    background: var(--card2);
+    border-top: 0.5px solid var(--border);
+    padding: 1rem 1.2rem 1.1rem;
+  }}
+  .txt-tools {{ font-size: 12px; margin-bottom: .6rem; display: flex; gap: 12px; align-items: center; }}
+  .txt-tools a {{ color: var(--accent); text-decoration: none; }}
+  .txt-tools a:hover {{ text-decoration: underline; }}
+  .txt-tools .meta {{ color: var(--sub); font-family: var(--mono); margin-left: auto; }}
+  .txt-body pre {{
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    max-height: 420px;
+    overflow: auto;
+  }}
+
   /* ── 空状态 ── */
   .empty-state {{
     text-align: center;
@@ -234,7 +262,39 @@ FILE_TYPES = {
     # 新增：Word 文档
     ".docx": {"icon": "📘", "color": "#2b579a", "shadow": "rgba(43,87,154,.25)",  "label": "DOCX", "new_tab": False, "download": True},
     ".doc":  {"icon": "📘", "color": "#2b579a", "shadow": "rgba(43,87,154,.25)",  "label": "DOC",  "new_tab": False, "download": True},
+    # 新增：纯文本（页面内展开预览）
+    ".txt":  {"icon": "📝", "color": "#8e8e93", "shadow": "rgba(142,142,147,.25)", "label": "TXT", "new_tab": True,  "download": False, "preview": True},
 }
+
+# txt 预览：最多读取的字节数，超出部分截断（避免 index.html 过大）
+TXT_MAX_BYTES = 200 * 1024
+# 依次尝试的编码（utf-8-sig 可去掉 BOM；gb18030 兼容 GBK/GB2312）
+TXT_ENCODINGS = ("utf-8-sig", "gb18030", "big5", "utf-16")
+
+
+def read_text_file(path: str):
+    """读取 txt，返回 (文本, 是否被截断, 使用的编码)。"""
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read(TXT_MAX_BYTES + 1)
+    except OSError as e:
+        return f"[无法读取文件：{e}]", False, "-"
+
+    truncated = len(raw) > TXT_MAX_BYTES
+    raw = raw[:TXT_MAX_BYTES]
+
+    for enc in TXT_ENCODINGS:
+        try:
+            return raw.decode(enc), truncated, enc
+        except UnicodeDecodeError:
+            # 截断可能把多字节字符切成两半，去掉末尾几个字节再试一次
+            if truncated:
+                for cut in range(1, 4):
+                    try:
+                        return raw[:-cut].decode(enc), truncated, enc
+                    except UnicodeDecodeError:
+                        continue
+    return raw.decode("utf-8", errors="replace"), truncated, "utf-8*"
 
 
 def is_listed_file(name: str) -> bool:
@@ -304,11 +364,35 @@ def build_body(dirpath: str, rel_dir: str) -> str:
             label   = cfg["label"]
             target  = 'target="_blank"' if cfg["new_tab"] else ""
             dl_attr = f'download="{f}"' if cfg["download"] else ""
+            icon_html = (
+                f'<div class="file-icon-wrap" style="background:linear-gradient(145deg,{color}cc,{color});box-shadow:0 2px 6px {shadow}">{icon}</div>'
+            )
+            badge_html = f'<span class="file-badge" style="background:{color}22;color:{color}">{label}</span>'
+
+            if cfg.get("preview"):
+                text, truncated, enc = read_text_file(os.path.join(dirpath, f))
+                safe_name = htmllib.escape(f)
+                meta = f"{enc} · {len(text)} 字" + (" · 已截断" if truncated else "")
+                if not text.strip():
+                    text = "（空文件）"
+                rows.append(
+                    f'<details class="txt-item">'
+                    f'<summary class="file-row">{icon_html}'
+                    f'<span class="file-name">{safe_name}</span>{badge_html}'
+                    f'<span class="file-arrow">›</span></summary>'
+                    f'<div class="txt-body">'
+                    f'<div class="txt-tools"><a href="{f}" target="_blank">打开原文件 ↗</a>'
+                    f'<span class="meta">{htmllib.escape(meta)}</span></div>'
+                    f'<pre>{htmllib.escape(text)}</pre>'
+                    f'</div></details>'
+                )
+                continue
+
             rows.append(
                 f'<a href="{f}" class="file-row" {target} {dl_attr}>'
-                f'  <div class="file-icon-wrap" style="background:linear-gradient(145deg,{color}cc,{color});box-shadow:0 2px 6px {shadow}">{icon}</div>'
+                f'  {icon_html}'
                 f'  <span class="file-name">{f}</span>'
-                f'  <span class="file-badge" style="background:{color}22;color:{color}">{label}</span>'
+                f'  {badge_html}'
                 f'  <span class="file-arrow">{"⬇" if cfg["download"] else "↗"}</span>'
                 f'</a>'
             )

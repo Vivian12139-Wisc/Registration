@@ -188,6 +188,33 @@
   }
   .file-arrow { font-size: 12px; color: var(--sub); }
 
+  /* ── TXT 内联预览 ── */
+  .txt-item { border-bottom: 0.5px solid var(--border); }
+  .txt-item:last-child { border-bottom: none; }
+  .txt-item > summary { list-style: none; cursor: pointer; border-bottom: none; }
+  .txt-item > summary::-webkit-details-marker { display: none; }
+  .txt-item .file-arrow { transition: transform .2s; display: inline-block; }
+  .txt-item[open] .file-arrow { transform: rotate(90deg); }
+  .txt-body {
+    background: var(--card2);
+    border-top: 0.5px solid var(--border);
+    padding: 1rem 1.2rem 1.1rem;
+  }
+  .txt-tools { font-size: 12px; margin-bottom: .6rem; display: flex; gap: 12px; align-items: center; }
+  .txt-tools a { color: var(--accent); text-decoration: none; }
+  .txt-tools a:hover { text-decoration: underline; }
+  .txt-tools .meta { color: var(--sub); font-family: var(--mono); margin-left: auto; }
+  .txt-body pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    max-height: 420px;
+    overflow: auto;
+  }
+
   /* ── 空状态 ── */
   .empty-state {
     text-align: center;
@@ -213,8 +240,14 @@
 <body>
 <div class="wrap">
   <nav class="crumbs"><a href="../../index.html">🏠 根目录</a> <span class="sep">/</span> <a href="../index.html">BDA</a> <span class="sep">/</span> <span class="now">测试样例</span></nav>
-  <div class="page-title">测试样例<small>空目录</small></div>
-  <div class="empty-state"><div class="emoji">📭</div>此目录下暂无内容</div>
+  <div class="page-title">测试样例<small>1 个文档</small></div>
+  <p class="section-hd">文档</p><div class="file-card"><details class="txt-item"><summary class="file-row"><div class="file-icon-wrap" style="background:linear-gradient(145deg,#8e8e93cc,#8e8e93);box-shadow:0 2px 6px rgba(142,142,147,.25)">📝</div><span class="file-name">BDA编排测试.txt</span><span class="file-badge" style="background:#8e8e9322;color:#8e8e93">TXT</span><span class="file-arrow">›</span></summary><div class="txt-body"><div class="txt-tools"><a href="BDA编排测试.txt" target="_blank">打开原文件 ↗</a><span class="meta">utf-8-sig · 195 字</span></div><pre>[考试日期]04-Dec-2026
+[考点code]001
+[艺术类考点类别]A
+[考官编号]001
+[申请人编号] [考试时间顺序] [考试组别] [每一组考试开始时间] [每一组考试结束时间] [考试级别] [每一考试组别的考试时长]
+2601025  1  1  09:00  09:15  1  00:15
+2601025  2  2  09:15  09:30  2  00:15</pre></div></details></div>
   <footer>gen_index.py</footer>
 </div>
 </body>
